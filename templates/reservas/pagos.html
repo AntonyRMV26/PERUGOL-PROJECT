@@ -1,0 +1,59 @@
+{% extends "reservas/base.html" %}
+{% block titulo %}Pagos y deudas · Perú Gol{% endblock %}
+{% block contenido %}
+<header class="page-heading">
+  <h1>Pagos y deudas</h1>
+  <p>Consulta los importes, abonos y saldos por reserva.</p>
+</header>
+<nav class="view-tabs payment-tabs" aria-label="Estado del pago">
+  <a href="?estado=deudas" {% if filtro == "deudas" %}aria-current="page"{% endif %}>Con deuda</a>
+  <a href="?estado=pagadas" {% if filtro == "pagadas" %}aria-current="page"{% endif %}>Pagadas</a>
+  <a href="?estado=sin_importe" {% if filtro == "sin_importe" %}aria-current="page"{% endif %}>Sin importe</a>
+  <a href="?estado=todas" {% if filtro == "todas" %}aria-current="page"{% endif %}>Todas</a>
+</nav>
+<section class="panel">
+  {% if filas %}
+  <div class="table-responsive">
+    <table class="table payment-table align-middle mb-0">
+      <thead><tr>
+        <th scope="col">Reserva</th><th scope="col" class="text-end">Importe</th><th scope="col" class="text-end">Abonado</th>
+        <th scope="col" class="text-end">Saldo</th><th scope="col">Estado</th><th scope="col"><span class="visually-hidden">Acción</span></th>
+      </tr></thead>
+      <tbody>
+        {% for reserva, resumen in filas %}
+        <tr>
+          <th scope="row">
+            <a class="payment-client" href="{% url 'detalle' reserva.pk %}">{{ reserva.cliente }}</a>
+            <small class="muted d-block">{{ reserva.cancha }} · {{ reserva.fecha|date:"d/m/Y" }} · {{ reserva.inicio|time:"H:i" }}–{{ reserva.fin|time:"H:i" }}</small>
+          </th>
+          <td class="text-end">{% include "reservas/includes/importe.html" with valor=resumen.importe %}</td>
+          <td class="text-end">{% include "reservas/includes/importe.html" with valor=resumen.abonado %}</td>
+          <td class="text-end">{% include "reservas/includes/importe.html" with valor=resumen.saldo %}</td>
+          <td>{% include "reservas/includes/estado_pago.html" with estado=resumen.estado %}</td>
+          <td class="text-end">
+            {% if resumen.saldo > 0 %}
+            <a class="btn btn-outline-verde" href="{% url 'nuevo_pago' reserva.pk %}" aria-label="Registrar pago de la reserva de {{ reserva.cliente }}">Registrar pago</a>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if pagina.has_other_pages %}
+  <nav class="agenda-move mt-3" aria-label="Páginas de pagos">
+    {% if pagina.has_previous %}<a href="?estado={{ filtro }}&amp;pagina={{ pagina.previous_page_number }}">‹ Anterior</a>{% endif %}
+    <span>Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+    {% if pagina.has_next %}<a href="?estado={{ filtro }}&amp;pagina={{ pagina.next_page_number }}">Siguiente ›</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% else %}
+  <p class="muted mb-0">
+    {% if filtro == "deudas" %}No hay reservas con saldo pendiente.
+    {% elif filtro == "pagadas" %}Todavía no hay reservas pagadas.
+    {% elif filtro == "sin_importe" %}No hay reservas con importe por definir.
+    {% else %}Todavía no hay reservas.{% endif %}
+  </p>
+  {% endif %}
+</section>
+{% endblock %}

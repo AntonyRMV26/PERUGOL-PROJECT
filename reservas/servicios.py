@@ -3,6 +3,7 @@ from datetime import time
 
 from django.db import IntegrityError, transaction
 
+from .cobros import calcular_importe
 from .models import Cancha, HorarioAtencion, Reserva
 
 
@@ -99,7 +100,12 @@ def registrar_reserva(datos, usuario):
             cancha = Cancha.objects.select_for_update().get(pk=datos["cancha"].pk)
             intervalo["cancha"] = cancha
             comprobar_disponibilidad(**intervalo, horario=horario)
-            return Reserva.objects.create(**(datos | intervalo), registrado_por=usuario)
+            return Reserva.objects.create(
+                **(datos | intervalo),
+                registrado_por=usuario,
+                tarifa_hora_aplicada=cancha.tarifa_hora,
+                importe=calcular_importe(cancha.tarifa_hora, datos["inicio"], datos["fin"]),
+            )
     except IntegrityError as error:
         if getattr(getattr(error.__cause__, "diag", None), "constraint_name", None) != "reserva_sin_solapamiento":
             raise

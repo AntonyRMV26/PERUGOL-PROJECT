@@ -18,7 +18,8 @@ CLAVE = "Prueba-PeruGol-2026!"
 def crear_usuario(nombre, rol=None):
     usuario = get_user_model().objects.create_user(nombre, password=CLAVE)
     if rol:
-        usuario.groups.add(Group.objects.get(name=rol))
+        grupo, _ = Group.objects.get_or_create(name=rol)
+        usuario.groups.add(grupo)
     return usuario
 
 
@@ -133,7 +134,10 @@ class SprintUnoTests(TestCase):
 
 class ConcurrenciaTests(TransactionTestCase):
     def test_dos_solicitudes_simultaneas_guardan_maximo_una(self):
-        cancha = Cancha.objects.get(nombre="Cancha 1")
+        cancha, _ = Cancha.objects.get_or_create(nombre="Cancha 1")
+        HorarioAtencion.objects.get_or_create(
+            dia=MARTES.weekday(), defaults={"apertura": time(10), "cierre": time(23)},
+        )
         usuarios = [crear_usuario(nombre, TRABAJADORES) for nombre in ("operador_a", "operador_b")]
         inicio_simultaneo = Barrier(2)
 

@@ -13,6 +13,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from .access import acceso_requerido
 from .agenda import Columna, duracion_disponible, filas_agenda
+from .cobros import calcular_importe, con_importes, resumen_cobro
 from .forms import CanchaForm, HorarioForm, IntervaloForm, ReservaForm
 from .models import DIAS, CambioConfiguracion, Cancha, HorarioAtencion, Reserva
 from .servicios import ReservaInvalida, bloques_agenda, comprobar_disponibilidad, registrar_reserva
@@ -170,16 +171,24 @@ def disponibilidad(request):
             "disponible": False, "mensaje": str(error),
             "alternativas": [[inicio.strftime("%H:%M"), fin.strftime("%H:%M")] for inicio, fin in error.alternativas],
         })
-    return JsonResponse({"disponible": True, "mensaje": "Horario disponible. Se comprobará de nuevo al guardar."})
+    datos = form.cleaned_data
+    importe = calcular_importe(datos["cancha"].tarifa_hora, datos["inicio"], datos["fin"])
+    return JsonResponse({
+        "disponible": True,
+        "mensaje": "Horario disponible. Se comprobará de nuevo al guardar.",
+        "importe": str(importe) if importe is not None else None,
+    })
 
 
 @acceso_requerido
 @require_GET
 def detalle(request, pk):
-    reserva = get_object_or_404(Reserva.objects.select_related("cancha", "registrado_por"), pk=pk)
+    reserva = get_object_or_404(con_importes(Reserva.objects.select_related("cancha", "registrado_por")), pk=pk)
     return render(request, "reservas/detalle.html", {
         "reserva": reserva,
         "agenda_url": url_con_parametros("agenda", fecha=reserva.fecha, cancha=reserva.cancha_id),
+        "resumen": resumen_cobro(reserva.importe, reserva.abonos),
+        "pagos": reserva.pagos.select_related("registrado_por"),
     })
 
 

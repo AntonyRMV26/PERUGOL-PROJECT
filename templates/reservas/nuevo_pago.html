@@ -1,0 +1,31 @@
+{% extends "reservas/base.html" %}
+{% block titulo %}Registrar pago · Perú Gol{% endblock %}
+{% block contenido %}
+<header class="page-heading heading-actions">
+  <div><h1>Registrar pago</h1><p>{{ reserva.cliente }} · {{ reserva.cancha }} · {{ reserva.fecha|date:"d/m/Y" }} · {{ reserva.inicio|time:"H:i" }}–{{ reserva.fin|time:"H:i" }}</p></div>
+  <a class="btn btn-outline-verde" href="{% url 'detalle' reserva.pk %}">← Detalle de reserva</a>
+</header>
+<section class="panel detail-panel">
+  <h2>Datos del cobro</h2>
+  <p><strong>Saldo pendiente</strong> {% include "reservas/includes/importe.html" with valor=resumen.saldo %}</p>
+  {{ form.non_field_errors }}
+  {% if resumen.saldo > 0 %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.clave_envio }}
+    {{ form.clave_envio.errors }}
+    <div class="row g-3">
+      <div class="col-sm-4">{% include "reservas/includes/campo.html" with field=form.importe %}</div>
+      <div class="col-sm-4">{% include "reservas/includes/campo.html" with field=form.fecha %}</div>
+      <div class="col-sm-4">{% include "reservas/includes/campo.html" with field=form.medio %}</div>
+    </div>
+    <p class="muted mt-3 mb-0">Si el medio es Yape, verifica el cobro en Yape antes de guardarlo.</p>
+    <div class="section-actions"><button class="btn btn-verde" type="submit">Guardar pago</button></div>
+  </form>
+  {% elif resumen.importe is None %}
+  <p class="muted mb-0">Administración debe fijar el importe antes de registrar un pago.</p>
+  {% else %}
+  <p class="muted mb-0">La reserva ya está pagada.</p>
+  {% endif %}
+</section>
+{% endblock %}

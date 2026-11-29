@@ -4,12 +4,15 @@ const estado = document.querySelector("#estado-disponibilidad");
 const mensaje = document.querySelector("#mensaje-disponibilidad");
 const alternativas = document.querySelector("#alternativas-disponibilidad");
 const opciones = document.querySelector("#opciones-disponibilidad");
+const importeEstimado = document.querySelector("#importe-estimado");
+const soles = new Intl.NumberFormat("es-PE", { style: "currency", currency: "PEN" });
 let consulta;
 
 function mostrar(etiqueta, texto, alerta = false, rangos = []) {
   estado.textContent = etiqueta;
   estado.classList.toggle("chip-amber", alerta);
   mensaje.textContent = texto;
+  importeEstimado.hidden = true;
   opciones.replaceChildren();
   for (const [inicio, fin] of rangos) {
     const boton = document.createElement("button");
@@ -40,6 +43,12 @@ async function comprobar() {
     const datos = await respuesta.json();
     if (actual.signal.aborted) return;
     mostrar(datos.disponible ? "Disponible" : "Revisa el horario", datos.mensaje, !datos.disponible, datos.alternativas);
+    if (datos.disponible) {
+      importeEstimado.textContent = datos.importe === null
+        ? "Importe por definir · esta cancha aún no tiene tarifa."
+        : "Importe estimado " + soles.format(datos.importe);
+      importeEstimado.hidden = false;
+    }
   } catch {
     if (actual.signal.aborted) return;
     mostrar("Por comprobar", "No se pudo consultar la agenda. El servidor validará el horario al guardar.", true);

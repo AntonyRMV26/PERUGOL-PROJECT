@@ -1,0 +1,22 @@
+{% extends "reservas/base.html" %}
+{% block titulo %}Tarifas por cancha · Perú Gol{% endblock %}
+{% block contenido %}
+<header class="page-heading heading-actions">
+  <div><h1>Tarifas por cancha</h1><p>Define el precio por hora en soles para cada cancha.</p></div>
+  <a class="btn btn-outline-verde" href="{% url 'configuracion' %}">← Configuración</a>
+</header>
+<section class="panel">
+  <h2>Precios por hora</h2>
+  <p class="muted">El importe se calcula por minuto y se redondea a dos decimales. Una tarifa vacía deja las nuevas reservas sin importe. Los importes ya fijados se conservan.</p>
+  {% for cancha, form in filas %}
+  <form method="post" class="court-form tariff-form" action="{% url 'guardar_tarifa' cancha.pk %}">
+    {% csrf_token %}
+    <div class="tariff-court"><strong>{{ cancha }}</strong>{% if not cancha.activa %}<small class="d-block">Deshabilitada</small>{% endif %}</div>
+    {% include "reservas/includes/campo.html" with field=form.tarifa_hora %}
+    <button class="btn btn-verde" type="submit">Guardar tarifa</button>
+  </form>
+  {% empty %}
+  <p class="muted mb-0">Agrega una cancha en Configuración para poder definir su tarifa.</p>
+  {% endfor %}
+</section>
+{% endblock %}

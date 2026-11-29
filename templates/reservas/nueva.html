@@ -36,6 +36,7 @@
       <div aria-live="polite">
         <span id="estado-disponibilidad" class="chip {% if form.non_field_errors %}chip-amber{% endif %}">{% if form.non_field_errors %}Revisa el horario{% else %}Por comprobar{% endif %}</span>
         <p id="mensaje-disponibilidad" class="muted mt-3 mb-0">{% if form.non_field_errors %}{{ form.non_field_errors.0 }}{% else %}Selecciona cancha, fecha y horas para consultar disponibilidad.{% endif %}</p>
+        <p id="importe-estimado" class="estimate" hidden></p>
       </div>
       <div id="alternativas-disponibilidad" class="alternatives" {% if not alternativas %}hidden{% endif %}>
         <h3>Horarios alternativos</h3>

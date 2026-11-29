@@ -24,7 +24,7 @@
     </header>
     <main id="contenido" class="content">
       {% for message in messages %}
-        <div class="alert alert-success" role="status">{{ message }}</div>
+        <div class="alert {% if message.tags == 'info' %}alert-info{% else %}alert-success{% endif %}" role="status">{{ message }}</div>
       {% endfor %}
       {% block contenido %}{% endblock %}
     </main>

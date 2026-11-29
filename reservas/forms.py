@@ -1,11 +1,14 @@
 import re
+from decimal import Decimal
+from uuid import uuid4
 
 from django import forms
 from django.contrib.auth.forms import AuthenticationForm
 from django.core.exceptions import ValidationError
+from django.utils import timezone
 
 from .access import tiene_acceso
-from .models import Cancha, HorarioAtencion, Reserva
+from .models import Cancha, HorarioAtencion, Pago, Reserva
 
 
 class AccesoForm(AuthenticationForm):
@@ -75,6 +78,31 @@ class CanchaForm(forms.ModelForm):
     class Meta:
         model = Cancha
         fields = ["nombre", "activa"]
+
+
+class TarifaForm(forms.Form):
+    tarifa_hora = forms.DecimalField(
+        label="Tarifa por hora (S/)", required=False, max_digits=8,
+        decimal_places=2, min_value=Decimal("0.01"),
+    )
+
+
+class PagoForm(forms.Form):
+    importe = forms.DecimalField(
+        label="Importe del abono (S/)", max_digits=10,
+        decimal_places=2, min_value=Decimal("0.01"),
+    )
+    fecha = forms.DateField(label="Fecha del cobro", widget=FechaInput(), input_formats=["%Y-%m-%d"])
+    medio = forms.ChoiceField(
+        label="Medio de pago", choices=[("", "Selecciona un medio"), *Pago.Medio.choices],
+    )
+    clave_envio = forms.UUIDField(widget=forms.HiddenInput, initial=uuid4)
+
+    def clean_fecha(self):
+        fecha = self.cleaned_data["fecha"]
+        if fecha > timezone.localdate():
+            raise ValidationError("La fecha del cobro no puede estar en el futuro.")
+        return fecha
 
 
 class HorarioForm(forms.ModelForm):

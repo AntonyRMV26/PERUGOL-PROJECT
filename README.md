@@ -1,6 +1,6 @@
 # Perú Gol
 
-MVP del Sprint 1 para gestionar las reservas de las canchas de Gol Perú. Es un sistema interno para administración y trabajadores.
+Sistema interno de Gol Perú para que administración y trabajadores gestionen reservas y cobros de las canchas.
 
 | Historia | Funcionalidad |
 | --- | --- |
@@ -8,6 +8,8 @@ MVP del Sprint 1 para gestionar las reservas de las canchas de Gol Perú. Es un 
 | HU02 · RF08 | Alta y edición de canchas, habilitación por cancha y horarios de atención. Inicialmente hay dos canchas y se atiende de martes a domingo de 10:00 a 23:00. |
 | HU03 · RF01 | Alta de reservas con cliente, teléfono, cancha, fecha, horas, tipo de uso y canal. |
 | HU04 · RF02 | Agendas diaria y semanal, consulta de disponibilidad, aviso de cruce y sugerencias de horarios alternativos. |
+| HU05 · RF03 | Tarifa por hora por cancha, estimación en el formulario y cálculo del importe al guardar la reserva. |
+| HU06 · RF04 | Abonos en efectivo y Yape, historial por reserva y consulta de importes, saldos y estados. |
 
 ## Probar en local
 
@@ -41,13 +43,24 @@ La disponibilidad se consulta desde el formulario y se revalida en el servidor a
 
 Para crear cuentas propias, ejecuta `manage.py createsuperuser` con el Python del entorno virtual. Desde `/admin/`, crea los usuarios y asígnalos al grupo **Administración** o **Trabajadores**. El panel técnico de Django se usa para gestionar cuentas.
 
+### Recorrido del Sprint 2
+
+1. Entra como administradora y abre **Configuración → Tarifas por cancha**. Configura una tarifa ficticia de **S/ 60,00 por hora** para la Cancha 1.
+2. Entra como trabajador y guarda una reserva de **90 minutos** en un intervalo libre. Comprueba que el importe estimado y el importe guardado sean **S/ 90,00**.
+3. Desde el detalle de esa reserva, pulsa **Registrar pago** y guarda un abono ficticio de **S/ 30,00** en efectivo. Comprueba el estado **Parcial** y el saldo de **S/ 60,00**. En **Pagos y deudas**, la reserva debe aparecer en **Con deuda**.
+4. Registra el saldo restante como un abono ficticio en Yape. Comprueba que la reserva pase a **Pagado**, que quede en el filtro **Pagadas** y que su detalle muestre ambos abonos y sus autores.
+
+El cálculo prorratea por minuto y redondea a céntimos. Cada reserva conserva el importe y la tarifa de ese momento. Una reserva previa a la migración o creada sin tarifa aparece como **Por definir**. Administración puede aplicar la tarifa actual desde su detalle cuando corresponda. El servidor rechaza abonos superiores al saldo y el reenvío de un formulario ya guardado no duplica el cobro. Yape se registra como medio y el personal verifica el cobro manualmente.
+
+Las reglas de prorrateo y abonos corresponden al MVP. Tarifas por franjas o vigencias, ajustes de importe, reversión de cobros y reglas específicas para adelantos quedan por validar con el negocio.
+
 ## Pruebas y respaldo
 
 ```powershell
 .\.venv\Scripts\python.exe manage.py test
 ```
 
-El usuario de desarrollo debe poder crear una base temporal para las pruebas. La suite comprueba los permisos, la autoría, el horario de atención, los límites entre reservas y dos solicitudes simultáneas.
+El usuario de desarrollo debe poder crear una base temporal para las pruebas. La suite comprueba los permisos, los límites entre reservas, el cálculo de importe, el historial de tarifas, los abonos y las solicitudes simultáneas de reservas o cobros.
 
 Para respaldar la base local con Compose:
 
@@ -59,10 +72,12 @@ docker compose cp postgres:/tmp/perugol.dump backups/perugol.dump
 
 Con un cliente PostgreSQL local, puedes usar `pg_dump -Fc -h 127.0.0.1 -p 55432 -U perugol -f backups/perugol.dump perugol`. El archivo incluye datos de clientes. Guárdalo fuera de Git.
 
-Las tarifas, los pagos y las deudas corresponden al Sprint 2. El cierre diario, la reprogramación, la cancelación y las ausencias corresponden al alcance planteado para el Sprint 3. La revisión de otro integrante y la demo con la administradora quedan pendientes según la Definición de Terminado propuesta.
+El cierre diario, la reprogramación, la cancelación y las ausencias corresponden al alcance planteado para el Sprint 3. La revisión de otro integrante y la demo con la administradora quedan pendientes según la Definición de Terminado propuesta.
 
 ## Demo externa en Vercel
 
 Importa el repositorio como proyecto Django. Usa una base PostgreSQL dedicada a la demo que admita `btree_gist`. Configura `DATABASE_URL` y `DJANGO_SECRET_KEY` como secretos de Vercel. Django desactiva el modo de desarrollo en Vercel. Para un dominio personalizado, agrega el nombre del dominio sin esquema a `DJANGO_ALLOWED_HOSTS`.
 
 Ejecuta `manage.py migrate` y `manage.py createsuperuser` desde un entorno autorizado con `DATABASE_URL` de la demo y `DJANGO_DEBUG=0`. Después, crea cuentas de trabajador desde `/admin/` para los participantes. Usa datos ficticios en esta base.
+
+Al actualizar una demo del Sprint 1, aplica primero la migración `reservas.0003_tarifas_y_pagos` a la base de la demo. Conserva las reservas y deja su importe sin definir hasta que Administración lo confirme. Publica el código del Sprint 2 después de aplicar la migración y prueba los cobros con datos ficticios.

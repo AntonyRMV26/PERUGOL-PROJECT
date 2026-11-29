@@ -2,7 +2,10 @@
 {% load static %}
 {% block titulo %}Configuración · Perú Gol{% endblock %}
 {% block contenido %}
-<header class="page-heading"><h1>Configuración</h1><p>Administra las canchas y los horarios de atención.</p></header>
+<header class="page-heading heading-actions">
+  <div><h1>Configuración</h1><p>Administra las canchas y los horarios de atención.</p></div>
+  <a class="btn btn-verde" href="{% url 'tarifas' %}">Tarifas por cancha</a>
+</header>
 <section class="panel mb-4">
   <h2>Horarios de atención</h2>
   <p class="muted">El mismo horario se aplica a todas las canchas. Los cambios se usan para nuevas reservas y conservan las ya registradas.</p>
