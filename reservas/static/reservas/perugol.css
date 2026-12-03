@@ -161,7 +161,7 @@ h3 { font-size: 1rem; }
 .login-form .btn { margin-top: 10px; }
 .field { min-width: 0; }
 .field label { display: block; color: var(--secundario); margin-bottom: 6px; font-size: .85rem; font-weight: 650; }
-.field input, .field select, .date-filter input, .date-filter select {
+.field input, .field select, .field textarea, .date-filter input, .date-filter select {
   width: 100%;
   min-width: 0;
   border: 1px solid transparent;
@@ -254,12 +254,32 @@ h3 { font-size: 1rem; }
 .court-form .field { flex: 1 1 160px; }
 .court-form .check-label { align-self: end; min-height: 42px; }
 .audit-list li { padding: 12px 0; display: grid; gap: 2px; }
+.field textarea { resize: vertical; }
+.cierre-totales { display: flex; flex-wrap: wrap; gap: 16px 28px; margin: 20px 0; }
+.cierre-totales div { flex: 1 0 auto; }
+.cierre-totales dt { color: var(--secundario); }
+.cierre-totales dd { font-size: clamp(1.2rem, 2.5vw, 1.7rem); font-weight: 700; }
+.cierre-cotejo { border-top: 1px solid var(--linea); padding-top: 14px; }
+.cierre-cotejo summary { font-weight: 650; cursor: pointer; }
+.cierre-fecha { align-items: flex-start; flex-wrap: wrap; }
+.cierre-fecha button { min-height: 44px; margin-top: 27px; }
+.audit-list .cierre-linea { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 16px; overflow-wrap: anywhere; }
+.cierre-linea > div:last-child { text-align: right; }
 .amount { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .estimate { margin: 16px 0 0; font-weight: 700; color: var(--verde-oscuro); }
 .payment-tabs { flex-wrap: wrap; }
 .payment-table { --bs-table-bg: white; --bs-table-border-color: var(--linea); }
 .payment-table th { color: var(--secundario); font-size: .86rem; }
 .payment-table .chip, .payment-table .btn { white-space: nowrap; }
+.payment-list { list-style: none; padding: 0; margin: 0; }
+.payment-list li + li { border-top: 1px solid var(--linea); margin-top: 16px; padding-top: 16px; }
+.payment-list-heading { display: flex; gap: 8px; flex-wrap: wrap; justify-content: space-between; align-items: start; }
+.payment-list-heading a { display: inline-block; font-weight: 700; }
+.payment-list-heading small { display: block; color: var(--secundario); }
+.payment-list-amounts { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); column-gap: 10px; margin: 12px 0; }
+.payment-list-amounts dt { color: var(--secundario); font-weight: 600; font-size: .875rem; }
+.payment-list-amounts dd { margin-bottom: 4px; }
+.payment-list .btn { min-height: 44px; display: inline-flex; align-items: center; }
 .payment-client { color: var(--texto); overflow-wrap: anywhere; }
 .payment-summary dd { font-weight: 680; }
 .tariff-form .tariff-court { flex: 1 1 160px; align-self: center; }

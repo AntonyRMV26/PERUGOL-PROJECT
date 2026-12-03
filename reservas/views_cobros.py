@@ -7,7 +7,7 @@ from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .access import acceso_requerido
-from .cobros import CobroInvalido, calcular_importe, con_importes, registrar_pago, resumen_cobro
+from .cobros import CobroInvalido, calcular_importe, con_importes, registrar_pago, resumen_reserva
 from .forms import PagoForm, TarifaForm
 from .models import CambioConfiguracion, Cancha, Reserva
 
@@ -17,16 +17,18 @@ from .models import CambioConfiguracion, Cancha, Reserva
 def pagos(request):
     reservas = con_importes(Reserva.objects.select_related("cancha").order_by("-fecha", "-inicio", "-pk"))
     filtro = request.GET.get("estado", "deudas")
+    activas = reservas.filter(estado=Reserva.Estado.CONFIRMADA)
     filtros = {
-        "deudas": reservas.filter(importe__gt=F("abonos")),
-        "pagadas": reservas.filter(importe=F("abonos")),
-        "sin_importe": reservas.filter(importe__isnull=True),
+        "deudas": activas.filter(importe__gt=F("abonos")),
+        "pagadas": activas.filter(importe=F("abonos")),
+        "sin_importe": activas.filter(importe__isnull=True),
+        "revision": reservas.exclude(estado=Reserva.Estado.CONFIRMADA).filter(abonos__gt=0),
         "todas": reservas,
     }
     if filtro not in filtros:
         filtro = "deudas"
     pagina = Paginator(filtros[filtro], 20).get_page(request.GET.get("pagina"))
-    filas = [(reserva, resumen_cobro(reserva.importe, reserva.abonos)) for reserva in pagina]
+    filas = [(reserva, resumen_reserva(reserva)) for reserva in pagina]
     return render(request, "reservas/pagos.html", {"filas": filas, "pagina": pagina, "filtro": filtro})
 
 
@@ -34,7 +36,7 @@ def pagos(request):
 @require_http_methods(["GET", "POST"])
 def nuevo_pago(request, pk):
     reserva = get_object_or_404(con_importes(Reserva.objects.select_related("cancha")), pk=pk)
-    resumen = resumen_cobro(reserva.importe, reserva.abonos)
+    resumen = resumen_reserva(reserva)
     form = PagoForm(
         request.POST if request.method == "POST" else None,
         initial={"fecha": timezone.localdate(), "importe": resumen["saldo"]},
@@ -45,7 +47,7 @@ def nuevo_pago(request, pk):
         except CobroInvalido as error:
             form.add_error(None, str(error))
             reserva = get_object_or_404(con_importes(Reserva.objects.select_related("cancha")), pk=pk)
-            resumen = resumen_cobro(reserva.importe, reserva.abonos)
+            resumen = resumen_reserva(reserva)
         else:
             messages.success(request, "Pago registrado." if creado else "Este pago ya estaba registrado.")
             return redirect("detalle", pk=pk)
@@ -93,7 +95,9 @@ def fijar_importe(request, pk):
     cancha_id = get_object_or_404(Reserva.objects.only("cancha"), pk=pk).cancha_id
     cancha = get_object_or_404(Cancha.objects.select_for_update(), pk=cancha_id)
     reserva = get_object_or_404(Reserva.objects.select_for_update(), pk=pk)
-    if reserva.importe is not None:
+    if reserva.estado != Reserva.Estado.CONFIRMADA:
+        messages.info(request, "Solo puedes fijar el importe de una reserva activa.")
+    elif reserva.importe is not None:
         messages.info(request, "Esta reserva ya tiene un importe fijado.")
     elif cancha.tarifa_hora is None:
         messages.info(request, "Configura primero la tarifa de esta cancha.")

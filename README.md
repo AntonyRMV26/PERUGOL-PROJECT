@@ -10,6 +10,8 @@ Sistema interno de Gol Perú para que administración y trabajadores gestionen r
 | HU04 · RF02 | Agendas diaria y semanal, consulta de disponibilidad, aviso de cruce y sugerencias de horarios alternativos. |
 | HU05 · RF03 | Tarifa por hora por cancha, estimación en el formulario y cálculo del importe al guardar la reserva. |
 | HU06 · RF04 | Abonos en efectivo y Yape, historial por reserva y consulta de importes, saldos y estados. |
+| HU07 · RF05 | Consulta de cierre por fecha de cobro, totales por medio, saldos de la jornada y cotejo manual. |
+| HU08 · RF06 | Reprogramación, cancelación e inasistencia con motivo e historial, bajo permisos de Administración. |
 
 ## Probar en local
 
@@ -54,6 +56,18 @@ El cálculo prorratea por minuto y redondea a céntimos. Cada reserva conserva e
 
 Las reglas de prorrateo y abonos corresponden al MVP. Tarifas por franjas o vigencias, ajustes de importe, reversión de cobros y reglas específicas para adelantos quedan por validar con el negocio.
 
+### Recorrido del Sprint 3
+
+1. Registra uno o más cobros ficticios con sus fechas efectivas. Entra como administradora y abre **Cierre diario**. Elige la fecha y comprueba los totales en efectivo y Yape. Los ingresos del día pueden corresponder a reservas de otras fechas.
+2. Abre **Cotejar con efectivo y Yape**. Ingresa los importes revisados y comprueba si coinciden, sobran o faltan. El cotejo es una consulta y no guarda un cierre definitivo. El saldo de las reservas programadas para ese día considera abonos hasta la fecha consultada y el estado actual de cada reserva.
+3. Abre el detalle de una reserva futura como administradora y pulsa **Reprogramar**. Elige una nueva fecha u hora y registra el motivo. El sistema vuelve a validar disponibilidad y conserva cancha, duración, importe y abonos.
+4. Cancela una reserva antes de su inicio y verifica que el horario quede libre. Después de que termine el horario de una reserva, puedes registrar una inasistencia. Ambas acciones conservan el historial y los pagos previos. Si había abonos, los encontrarás en **Pagos y deudas → En revisión**. Las devoluciones quedan pendientes de una regla acordada con el negocio.
+
+### Verificación final del Sprint 4
+
+- En escritorio, **Pagos y deudas** conserva la tabla. En móvil, cada reserva muestra su importe, total abonado, saldo y estado, con la acción de cobro junto al resumen.
+- **Cierre diario** permite consultar hoy o una fecha pasada. Una fecha vacía, inválida o futura enviada en la consulta muestra un error junto al campo y omite los resultados. Abrir el menú sin una fecha selecciona hoy.
+
 ## Pruebas y respaldo
 
 ```powershell
@@ -72,7 +86,9 @@ docker compose cp postgres:/tmp/perugol.dump backups/perugol.dump
 
 Con un cliente PostgreSQL local, puedes usar `pg_dump -Fc -h 127.0.0.1 -p 55432 -U perugol -f backups/perugol.dump perugol`. El archivo incluye datos de clientes. Guárdalo fuera de Git.
 
-El cierre diario, la reprogramación, la cancelación y las ausencias corresponden al alcance planteado para el Sprint 3. La revisión de otro integrante y la demo con la administradora quedan pendientes según la Definición de Terminado propuesta.
+Para ensayar recuperación de datos de la aplicación en local, el Sprint 4 exportó `auth.group auth.user reservas` con `manage.py dumpdata --natural-foreign --natural-primary` y los importó con `manage.py loaddata` a otra base PostgreSQL recién migrada. En Windows, ejecuta Python con `-X utf8` para mantener los acentos en el archivo. Apunta `PGDATABASE` a la base de origen al exportar y a una base local desechable al importar. Una exportación que incluye usuarios también puede contener hashes de contraseñas. Para un respaldo completo de la base, usa PostgreSQL.
+
+La revisión de otro integrante y la demo con la administradora quedan pendientes según la Definición de Terminado propuesta.
 
 ## Demo externa en Vercel
 
@@ -81,3 +97,5 @@ Importa el repositorio como proyecto Django. Usa una base PostgreSQL dedicada a 
 Ejecuta `manage.py migrate` y `manage.py createsuperuser` desde un entorno autorizado con `DATABASE_URL` de la demo y `DJANGO_DEBUG=0`. Después, crea cuentas de trabajador desde `/admin/` para los participantes. Usa datos ficticios en esta base.
 
 Al actualizar una demo del Sprint 1, aplica primero la migración `reservas.0003_tarifas_y_pagos` a la base de la demo. Conserva las reservas y deja su importe sin definir hasta que Administración lo confirme. Publica el código del Sprint 2 después de aplicar la migración y prueba los cobros con datos ficticios.
+
+Para publicar el Sprint 3, aplica también `reservas.0004_cierre_y_cambios_reserva` en la base de la demo. Comprueba el cierre, los cambios de reserva y el historial con datos ficticios. Si necesitas revertir, conserva el esquema migrado y revisa el tratamiento de los nuevos estados antes de volver al código del Sprint 2.

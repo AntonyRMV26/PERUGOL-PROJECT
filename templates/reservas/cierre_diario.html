@@ -1,0 +1,95 @@
+{% extends "reservas/base.html" %}
+{% block titulo %}Cierre diario · Perú Gol{% endblock %}
+{% block contenido %}
+<header class="page-heading heading-actions">
+  <div><h1>Cierre diario</h1>{% if fecha %}<p>{{ fecha|date:"l, j \d\e F \d\e Y"|capfirst }} · Hora de Lima</p>{% endif %}</div>
+  <form class="date-filter cierre-fecha" method="get">
+    {% include "reservas/includes/campo.html" with field=selector_fecha.fecha %}
+    <button class="btn btn-verde" type="submit">Ver jornada</button>
+  </form>
+</header>
+
+{% if fecha %}
+<section class="panel mb-3">
+  <h2>Cobros del día</h2>
+  <p class="muted">El total usa la fecha efectiva de cada cobro, incluso si la reserva corresponde a otro día.</p>
+  <dl class="cierre-totales">
+    <div><dt>Total cobrado</dt><dd>{% include "reservas/includes/importe.html" with valor=total %}</dd></div>
+    <div><dt>Efectivo</dt><dd>{% include "reservas/includes/importe.html" with valor=totales.efectivo %}</dd></div>
+    <div><dt>Yape</dt><dd>{% include "reservas/includes/importe.html" with valor=totales.yape %}</dd></div>
+  </dl>
+  <details {% if cotejo.is_bound %}open{% endif %} class="cierre-cotejo">
+    <summary>Cotejar con efectivo y Yape</summary>
+    <p class="muted mt-2">Ingresa el monto contado o verificado para comparar. El cotejo no se guarda.</p>
+    <form method="post" action="?fecha={{ fecha|date:'Y-m-d' }}">
+      {% csrf_token %}
+      {{ cotejo.non_field_errors }}
+      <div class="row g-3 align-items-end">
+        <div class="col-sm-4">{% include "reservas/includes/campo.html" with field=cotejo.efectivo %}</div>
+        <div class="col-sm-4">{% include "reservas/includes/campo.html" with field=cotejo.yape %}</div>
+        <div class="col-sm-auto"><button class="btn btn-outline-verde" type="submit">Comparar montos</button></div>
+      </div>
+    </form>
+    {% if diferencias %}
+    <ul class="audit-list mt-3" aria-label="Resultado del cotejo">
+      {% for medio, diferencia, monto in diferencias %}
+      <li><strong>{{ medio }}</strong>
+        {% if diferencia > 0 %}<span>Excedente {% include "reservas/includes/importe.html" with valor=monto %}</span>
+        {% elif diferencia < 0 %}<span>Faltante {% include "reservas/includes/importe.html" with valor=monto %}</span>
+        {% else %}<span>Coincide con el registro</span>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% endif %}
+  </details>
+</section>
+
+<section class="panel mb-3">
+  <h2>Movimientos del día <span class="muted">({{ cobros|length }})</span></h2>
+  {% if cobros %}
+  <ul class="audit-list">
+    {% for pago in cobros %}
+    <li class="cierre-linea">
+      <div>
+        <strong><a href="{% url 'detalle' pago.reserva_id %}">{{ pago.reserva.cliente }}</a></strong>
+        <small>{{ pago.reserva.cancha }} · Reserva del {{ pago.reserva.fecha|date:"d/m/Y" }}</small>
+        <small>Registro de {{ pago.registrado_por.get_username }} · {{ pago.registrado_en|date:"d/m/Y H:i" }}</small>
+      </div>
+      <div><strong>{% include "reservas/includes/importe.html" with valor=pago.importe %}</strong><small>{{ pago.get_medio_display }}</small></div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted mb-0">No hay cobros registrados con esta fecha.</p>{% endif %}
+</section>
+
+<section class="panel">
+  <div class="section-heading heading-actions">
+    <h2>Reservas de la jornada</h2>
+    <span class="chip chip-amber">Saldo al corte {% include "reservas/includes/importe.html" with valor=saldo_jornada %}</span>
+  </div>
+  <p class="muted">Usa la programación y el estado actuales. El saldo considera los abonos hasta la fecha consultada.</p>
+  {% if sin_importe %}<p class="muted">{{ sin_importe }} de las reservas activas están por valorizar.</p>{% endif %}
+  {% if jornada %}
+  <ul class="audit-list">
+    {% for reserva, resumen in jornada %}
+    <li class="cierre-linea">
+      <div>
+        <strong><a href="{% url 'detalle' reserva.pk %}">{{ reserva.cliente }}</a></strong>
+        <small>{{ reserva.cancha }} · {{ reserva.inicio|time:"H:i" }}–{{ reserva.fin|time:"H:i" }}</small>
+      </div>
+      <div>
+        {% if reserva.estado == 'confirmada' %}
+          {% include "reservas/includes/estado_pago.html" with estado=resumen.estado %}
+          {% if resumen.saldo is not None %}<small>Saldo {% include "reservas/includes/importe.html" with valor=resumen.saldo %}</small>{% endif %}
+        {% else %}
+          <span class="chip chip-neutral">{{ reserva.get_estado_display }}</span>
+          {% if reserva.abonos > 0 %}<small>Abonos por revisar {% include "reservas/includes/importe.html" with valor=reserva.abonos %}</small>{% endif %}
+        {% endif %}
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}<p class="muted mb-0">No hay reservas programadas para esta fecha.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

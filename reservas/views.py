@@ -1,5 +1,5 @@
 from collections import defaultdict
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
 from urllib.parse import urlencode
 
 from django.contrib import messages
@@ -13,7 +13,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from .access import acceso_requerido
 from .agenda import Columna, duracion_disponible, filas_agenda
-from .cobros import calcular_importe, con_importes, resumen_cobro
+from .cobros import calcular_importe, con_importes, resumen_reserva
 from .forms import CanchaForm, HorarioForm, IntervaloForm, ReservaForm
 from .models import DIAS, CambioConfiguracion, Cancha, HorarioAtencion, Reserva
 from .servicios import ReservaInvalida, bloques_agenda, comprobar_disponibilidad, registrar_reserva
@@ -49,12 +49,15 @@ def inicio(request):
     hora_actual = timezone.localtime().time()
     canchas = list(Cancha.objects.filter(activa=True))
     horario = HorarioAtencion.objects.filter(dia=hoy.weekday()).first()
-    reservas_hoy = list(Reserva.objects.filter(fecha=hoy).select_related("cancha"))
+    reservas_hoy = list(
+        Reserva.objects.filter(fecha=hoy).exclude(estado=Reserva.Estado.CANCELADA).select_related("cancha")
+    )
     minutos = sum(
         duracion_disponible(bloques_agenda(horario, [r for r in reservas_hoy if r.cancha_id == cancha.id]))
         for cancha in canchas
     )
     proximas = Reserva.objects.filter(fecha__gt=hoy) | Reserva.objects.filter(fecha=hoy, fin__gt=hora_actual)
+    proximas = proximas.filter(estado=Reserva.Estado.CONFIRMADA)
     horas, resto = divmod(minutos, 60)
     return render(request, "reservas/inicio.html", {
         "hoy": hoy, "horario": horario, "cantidad_canchas": len(canchas),
@@ -68,7 +71,7 @@ def inicio(request):
 def agenda(request):
     fecha = fecha_elegida(request)
     reservas = defaultdict(list)
-    for reserva in Reserva.objects.filter(fecha=fecha):
+    for reserva in Reserva.objects.filter(fecha=fecha).exclude(estado=Reserva.Estado.CANCELADA):
         reservas[reserva.cancha_id].append(reserva)
     horario = HorarioAtencion.objects.filter(dia=fecha.weekday()).first()
     canchas = list(Cancha.objects.filter(activa=True) | Cancha.objects.filter(id__in=reservas.keys()))
@@ -98,7 +101,7 @@ def agenda_semanal(request):
     lunes = fecha - timedelta(days=fecha.weekday())
     dias = [mover_fecha(lunes, i) for i in range(min(7, (date.max - lunes).days + 1))]
     domingo = dias[-1]
-    reservas_semana = Reserva.objects.filter(fecha__range=(lunes, domingo))
+    reservas_semana = Reserva.objects.filter(fecha__range=(lunes, domingo)).exclude(estado=Reserva.Estado.CANCELADA)
     canchas = list(
         (Cancha.objects.filter(activa=True) | Cancha.objects.filter(id__in=reservas_semana.values("cancha_id")))
     )
@@ -184,11 +187,17 @@ def disponibilidad(request):
 @require_GET
 def detalle(request, pk):
     reserva = get_object_or_404(con_importes(Reserva.objects.select_related("cancha", "registrado_por")), pk=pk)
+    ahora = timezone.localtime().replace(tzinfo=None)
+    activa = reserva.estado == Reserva.Estado.CONFIRMADA
     return render(request, "reservas/detalle.html", {
         "reserva": reserva,
         "agenda_url": url_con_parametros("agenda", fecha=reserva.fecha, cancha=reserva.cancha_id),
-        "resumen": resumen_cobro(reserva.importe, reserva.abonos),
+        "resumen": resumen_reserva(reserva),
+        "activa": activa,
+        "puede_reprogramar": activa and datetime.combine(reserva.fecha, reserva.inicio) > ahora,
+        "puede_marcar_inasistencia": activa and datetime.combine(reserva.fecha, reserva.fin) <= ahora,
         "pagos": reserva.pagos.select_related("registrado_por"),
+        "cambios": reserva.cambios.select_related("usuario"),
     })
 
 

@@ -105,6 +105,39 @@ class PagoForm(forms.Form):
         return fecha
 
 
+class CambioReservaForm(forms.Form):
+    motivo = forms.CharField(
+        label="Motivo", max_length=240, widget=forms.Textarea(attrs={"rows": 3}),
+    )
+    revision = forms.IntegerField(min_value=0, widget=forms.HiddenInput)
+
+
+class ReprogramacionForm(CambioReservaForm):
+    fecha = forms.DateField(label="Nueva fecha", widget=FechaInput(), input_formats=["%Y-%m-%d"])
+    inicio = forms.TimeField(label="Nueva hora de inicio", widget=HoraInput(), validators=[validar_minutos])
+
+
+class FechaCierreForm(forms.Form):
+    fecha = forms.DateField(label="Fecha del cierre", widget=FechaInput(), input_formats=["%Y-%m-%d"])
+
+    def clean_fecha(self):
+        fecha = self.cleaned_data["fecha"]
+        if fecha > timezone.localdate():
+            raise ValidationError("Elige el día de hoy o una fecha anterior.")
+        return fecha
+
+
+class CotejoForm(forms.Form):
+    efectivo = forms.DecimalField(
+        label="Efectivo contado (S/)", required=False, min_value=Decimal("0"),
+        max_digits=14, decimal_places=2,
+    )
+    yape = forms.DecimalField(
+        label="Yape verificado (S/)", required=False, min_value=Decimal("0"),
+        max_digits=14, decimal_places=2,
+    )
+
+
 class HorarioForm(forms.ModelForm):
     apertura = forms.TimeField(required=False, widget=HoraInput(), validators=[validar_minutos])
     cierre = forms.TimeField(required=False, widget=HoraInput(), validators=[validar_minutos])

@@ -9,11 +9,12 @@
   <a href="?estado=deudas" {% if filtro == "deudas" %}aria-current="page"{% endif %}>Con deuda</a>
   <a href="?estado=pagadas" {% if filtro == "pagadas" %}aria-current="page"{% endif %}>Pagadas</a>
   <a href="?estado=sin_importe" {% if filtro == "sin_importe" %}aria-current="page"{% endif %}>Sin importe</a>
+  <a href="?estado=revision" {% if filtro == "revision" %}aria-current="page"{% endif %}>En revisión</a>
   <a href="?estado=todas" {% if filtro == "todas" %}aria-current="page"{% endif %}>Todas</a>
 </nav>
 <section class="panel">
   {% if filas %}
-  <div class="table-responsive">
+  <div class="table-responsive d-none d-lg-block">
     <table class="table payment-table align-middle mb-0">
       <thead><tr>
         <th scope="col">Reserva</th><th scope="col" class="text-end">Importe</th><th scope="col" class="text-end">Abonado</th>
@@ -28,7 +29,7 @@
           </th>
           <td class="text-end">{% include "reservas/includes/importe.html" with valor=resumen.importe %}</td>
           <td class="text-end">{% include "reservas/includes/importe.html" with valor=resumen.abonado %}</td>
-          <td class="text-end">{% include "reservas/includes/importe.html" with valor=resumen.saldo %}</td>
+          <td class="text-end">{% if reserva.estado == 'confirmada' %}{% include "reservas/includes/importe.html" with valor=resumen.saldo %}{% else %}—{% endif %}</td>
           <td>{% include "reservas/includes/estado_pago.html" with estado=resumen.estado %}</td>
           <td class="text-end">
             {% if resumen.saldo > 0 %}
@@ -40,6 +41,29 @@
       </tbody>
     </table>
   </div>
+  <ul class="payment-list d-lg-none">
+    {% for reserva, resumen in filas %}
+    <li>
+      <div class="payment-list-heading">
+        <div>
+          <a class="payment-client" href="{% url 'detalle' reserva.pk %}">{{ reserva.cliente }}</a>
+          <small>{{ reserva.cancha }} · {{ reserva.fecha|date:"d/m/Y" }} · {{ reserva.inicio|time:"H:i" }}–{{ reserva.fin|time:"H:i" }}</small>
+        </div>
+        {% include "reservas/includes/estado_pago.html" with estado=resumen.estado %}
+      </div>
+      <dl class="payment-list-amounts">
+        <div><dt>Importe</dt><dd>{% include "reservas/includes/importe.html" with valor=resumen.importe %}</dd></div>
+        <div><dt>Abonado</dt><dd>{% include "reservas/includes/importe.html" with valor=resumen.abonado %}</dd></div>
+        {% if reserva.estado == 'confirmada' %}
+        <div><dt>Saldo</dt><dd><strong>{% include "reservas/includes/importe.html" with valor=resumen.saldo %}</strong></dd></div>
+        {% endif %}
+      </dl>
+      {% if resumen.saldo > 0 %}
+      <a class="btn btn-outline-verde" href="{% url 'nuevo_pago' reserva.pk %}" aria-label="Registrar pago de la reserva de {{ reserva.cliente }}">Registrar pago</a>
+      {% endif %}
+    </li>
+    {% endfor %}
+  </ul>
   {% if pagina.has_other_pages %}
   <nav class="agenda-move mt-3" aria-label="Páginas de pagos">
     {% if pagina.has_previous %}<a href="?estado={{ filtro }}&amp;pagina={{ pagina.previous_page_number }}">‹ Anterior</a>{% endif %}
@@ -52,6 +76,7 @@
     {% if filtro == "deudas" %}No hay reservas con saldo pendiente.
     {% elif filtro == "pagadas" %}Todavía no hay reservas pagadas.
     {% elif filtro == "sin_importe" %}No hay reservas con importe por definir.
+    {% elif filtro == "revision" %}No hay abonos pendientes de revisión por cancelación o inasistencia.
     {% else %}Todavía no hay reservas.{% endif %}
   </p>
   {% endif %}

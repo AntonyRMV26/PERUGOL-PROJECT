@@ -47,6 +47,11 @@ class HorarioAtencion(models.Model):
 
 
 class Reserva(models.Model):
+    class Estado(models.TextChoices):
+        CONFIRMADA = "confirmada", "Reservada"
+        CANCELADA = "cancelada", "Cancelada"
+        NO_ASISTIO = "no_asistio", "No asistió"
+
     class Canal(models.TextChoices):
         PRESENCIAL = "presencial", "Presencial"
         LLAMADA = "llamada", "Llamada"
@@ -64,6 +69,10 @@ class Reserva(models.Model):
     registrado_en = models.DateTimeField(auto_now_add=True)
     tarifa_hora_aplicada = models.DecimalField(max_digits=8, decimal_places=2, null=True, blank=True)
     importe = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    estado = models.CharField(
+        max_length=12, choices=Estado.choices, default=Estado.CONFIRMADA, db_default=Estado.CONFIRMADA,
+    )
+    revision = models.PositiveIntegerField(default=0, db_default=0)
 
     class Meta:
         ordering = ["fecha", "inicio", "id"]
@@ -71,12 +80,17 @@ class Reserva(models.Model):
         constraints = [
             models.CheckConstraint(condition=Q(inicio__lt=F("fin")), name="reserva_horas_validas"),
             models.CheckConstraint(
+                condition=Q(estado__in=["confirmada", "cancelada", "no_asistio"]),
+                name="reserva_estado_valido",
+            ),
+            models.CheckConstraint(
                 condition=Q(importe__isnull=True, tarifa_hora_aplicada__isnull=True)
                 | Q(importe__isnull=False, tarifa_hora_aplicada__isnull=False, importe__gte=0, tarifa_hora_aplicada__gt=0),
                 name="reserva_importe_y_tarifa_validos",
             ),
             ExclusionConstraint(
                 name="reserva_sin_solapamiento",
+                condition=~Q(estado="cancelada"),
                 expressions=[
                     ("cancha", RangeOperators.EQUAL),
                     (
@@ -89,6 +103,24 @@ class Reserva(models.Model):
                 ],
             ),
         ]
+
+
+class CambioReserva(models.Model):
+    class Accion(models.TextChoices):
+        REPROGRAMAR = "reprogramar", "Reprogramación"
+        CANCELAR = "cancelar", "Cancelación"
+        NO_ASISTIO = "no_asistio", "Inasistencia"
+
+    reserva = models.ForeignKey(Reserva, on_delete=models.PROTECT, related_name="cambios")
+    accion = models.CharField(max_length=12, choices=Accion.choices)
+    motivo = models.CharField(max_length=240)
+    anterior = models.CharField(max_length=80)
+    actual = models.CharField(max_length=80)
+    usuario = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
+    registrado_en = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-registrado_en", "-pk"]
 
 
 class Pago(models.Model):

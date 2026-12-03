@@ -1,7 +1,7 @@
 from decimal import Decimal, ROUND_HALF_UP
 
 from django.db import transaction
-from django.db.models import Sum
+from django.db.models import Q, Sum
 
 from .models import Pago, Reserva
 
@@ -20,8 +20,9 @@ def calcular_importe(tarifa, inicio, fin):
     return (tarifa * duracion / 60).quantize(CENTAVO, rounding=ROUND_HALF_UP)
 
 
-def con_importes(reservas):
-    return reservas.annotate(abonos=Sum("pagos__importe", default=CERO))
+def con_importes(reservas, *, hasta=None):
+    filtro = Q(pagos__fecha__lte=hasta) if hasta is not None else None
+    return reservas.annotate(abonos=Sum("pagos__importe", filter=filtro, default=CERO))
 
 
 def resumen_cobro(importe, abonado):
@@ -31,6 +32,13 @@ def resumen_cobro(importe, abonado):
     saldo = importe - abonado
     estado = "Pagado" if saldo == CERO else "Parcial" if abonado > CERO else "Pendiente"
     return {"importe": importe, "abonado": abonado, "saldo": saldo, "estado": estado}
+
+
+def resumen_reserva(reserva):
+    if reserva.estado != Reserva.Estado.CONFIRMADA:
+        estado = "En revisión" if reserva.abonos > CERO else reserva.get_estado_display()
+        return {"importe": reserva.importe, "abonado": reserva.abonos, "saldo": None, "estado": estado}
+    return resumen_cobro(reserva.importe, reserva.abonos)
 
 
 @transaction.atomic
@@ -44,6 +52,8 @@ def registrar_pago(reserva_id, datos, usuario):
             raise CobroInvalido("Este formulario ya se usó. Abre de nuevo el registro de pagos.")
         return False
 
+    if reserva.estado != Reserva.Estado.CONFIRMADA:
+        raise CobroInvalido("Esta reserva ya no admite pagos.")
     if reserva.importe is None:
         raise CobroInvalido("Administración debe fijar el importe de la reserva antes de registrar un pago.")
     if datos["importe"] <= CERO:

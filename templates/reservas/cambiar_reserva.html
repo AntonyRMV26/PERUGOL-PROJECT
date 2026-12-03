@@ -1,0 +1,31 @@
+{% extends "reservas/base.html" %}
+{% block titulo %}{{ titulo }} · Perú Gol{% endblock %}
+{% block contenido %}
+<header class="page-heading heading-actions">
+  <div><h1>{{ titulo }}</h1><p>{{ reserva.cliente }} · {{ reserva.cancha }} · {{ reserva.fecha|date:"d/m/Y" }} · {{ reserva.inicio|time:"H:i" }}–{{ reserva.fin|time:"H:i" }}</p></div>
+  <a class="btn btn-outline-verde" href="{% url 'detalle' reserva.pk %}">Volver al detalle</a>
+</header>
+<section class="panel detail-panel">
+  {% if accion == 'reprogramar' %}
+  <p class="muted">Se mantienen la cancha, la duración, el importe y los abonos registrados.</p>
+  {% elif accion == 'cancelar' %}
+  <p class="muted">Se libera el horario. Los abonos registrados quedan en el historial para revisión.</p>
+  {% else %}
+  <p class="muted">Se conserva el horario en la agenda como inasistencia. Los abonos quedan en el historial para revisión.</p>
+  {% endif %}
+  <form method="post">
+    {% csrf_token %}
+    {{ form.non_field_errors }}
+    {{ form.revision }}
+    {{ form.revision.errors }}
+    {% if accion == 'reprogramar' %}
+    <div class="row g-3 mb-3">
+      <div class="col-sm-6">{% include "reservas/includes/campo.html" with field=form.fecha %}</div>
+      <div class="col-sm-6">{% include "reservas/includes/campo.html" with field=form.inicio %}</div>
+    </div>
+    {% endif %}
+    {% include "reservas/includes/campo.html" with field=form.motivo %}
+    <div class="section-actions"><button class="btn btn-verde" type="submit">{{ titulo }}</button></div>
+  </form>
+</section>
+{% endblock %}

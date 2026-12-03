@@ -1,1 +1,1 @@
-<span class="chip {% if estado == 'Pendiente' or estado == 'Parcial' %}chip-amber{% elif estado == 'Por definir' %}chip-neutral{% endif %}">{{ estado }}</span>
+<span class="chip {% if estado == 'Pendiente' or estado == 'Parcial' or estado == 'En revisión' %}chip-amber{% elif estado != 'Pagado' %}chip-neutral{% endif %}">{{ estado }}</span>

@@ -22,6 +22,8 @@
     <p class="muted mt-3 mb-0">Si el medio es Yape, verifica el cobro en Yape antes de guardarlo.</p>
     <div class="section-actions"><button class="btn btn-verde" type="submit">Guardar pago</button></div>
   </form>
+  {% elif reserva.estado != 'confirmada' %}
+  <p class="muted mb-0">Esta reserva ya no admite pagos.</p>
   {% elif resumen.importe is None %}
   <p class="muted mb-0">Administración debe fijar el importe antes de registrar un pago.</p>
   {% else %}

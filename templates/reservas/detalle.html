@@ -6,7 +6,7 @@
   <a class="btn btn-outline-verde" href="{{ agenda_url }}">← Volver a la agenda</a>
 </header>
 <section class="panel detail-panel mb-3">
-  <div class="section-heading heading-actions"><h2>{{ reserva.inicio|time:"H:i" }}–{{ reserva.fin|time:"H:i" }}</h2><span class="chip">Reservado</span></div>
+  <div class="section-heading heading-actions"><h2>{{ reserva.inicio|time:"H:i" }}–{{ reserva.fin|time:"H:i" }}</h2><span class="chip {% if not activa %}chip-neutral{% endif %}">{{ reserva.get_estado_display }}</span></div>
   <dl class="detail-grid">
     <div><dt>Cliente</dt><dd>{{ reserva.cliente }}</dd></div>
     <div><dt>Teléfono</dt><dd>{{ reserva.telefono }}</dd></div>
@@ -15,6 +15,29 @@
     <div><dt>Registrado por</dt><dd>{{ reserva.registrado_por.get_username }}</dd></div>
     <div><dt>Fecha y hora de registro</dt><dd>{{ reserva.registrado_en|date:"d/m/Y H:i" }}</dd></div>
   </dl>
+  {% if request.es_administrador and activa %}
+  <div class="section-actions justify-content-start">
+    {% if puede_reprogramar %}
+    <a class="btn btn-outline-verde" href="{% url 'cambiar_reserva' reserva.pk 'reprogramar' %}">Reprogramar</a>
+    <a class="btn btn-outline-verde" href="{% url 'cambiar_reserva' reserva.pk 'cancelar' %}">Cancelar reserva</a>
+    {% elif puede_marcar_inasistencia %}
+    <a class="btn btn-outline-verde" href="{% url 'cambiar_reserva' reserva.pk 'no_asistio' %}">Marcar inasistencia</a>
+    {% endif %}
+  </div>
+  {% endif %}
+  {% if cambios %}
+  <h3 class="mt-4">Historial de la reserva</h3>
+  <ul class="audit-list">
+    {% for cambio in cambios %}
+    <li>
+      <strong>{{ cambio.get_accion_display }}</strong>
+      <span>{{ cambio.motivo }}</span>
+      <small>{{ cambio.anterior }} → {{ cambio.actual }}</small>
+      <small>{{ cambio.usuario.get_username }} · {{ cambio.registrado_en|date:"d/m/Y H:i" }}</small>
+    </li>
+    {% endfor %}
+  </ul>
+  {% endif %}
 </section>
 <section class="panel detail-panel">
   <div class="section-heading heading-actions">
@@ -25,9 +48,11 @@
     <div><dt>Importe de la reserva</dt><dd>{% include "reservas/includes/importe.html" with valor=resumen.importe %}</dd></div>
     <div><dt>Tarifa aplicada por hora</dt><dd>{% include "reservas/includes/importe.html" with valor=reserva.tarifa_hora_aplicada %}</dd></div>
     <div><dt>Total abonado</dt><dd>{% include "reservas/includes/importe.html" with valor=resumen.abonado %}</dd></div>
-    <div><dt>Saldo pendiente</dt><dd>{% include "reservas/includes/importe.html" with valor=resumen.saldo %}</dd></div>
+    {% if activa %}<div><dt>Saldo pendiente</dt><dd>{% include "reservas/includes/importe.html" with valor=resumen.saldo %}</dd></div>{% endif %}
   </dl>
-  {% if resumen.importe is None %}
+  {% if not activa %}
+    {% if resumen.abonado > 0 %}<p class="muted">Abonos en revisión. Consulta el historial para el cotejo.</p>{% endif %}
+  {% elif resumen.importe is None %}
     {% if request.es_administrador and reserva.cancha.tarifa_hora is not None %}
     <form method="post" action="{% url 'fijar_importe' reserva.pk %}" class="section-actions align-items-center justify-content-start">
       {% csrf_token %}
