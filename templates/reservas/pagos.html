@@ -52,14 +52,14 @@
         {% include "reservas/includes/estado_pago.html" with estado=resumen.estado %}
       </div>
       <dl class="payment-list-amounts">
+        {% if reserva.estado == 'confirmada' %}
+        <div class="payment-list-balance"><dt>Saldo</dt><dd><strong>{% include "reservas/includes/importe.html" with valor=resumen.saldo %}</strong></dd></div>
+        {% endif %}
         <div><dt>Importe</dt><dd>{% include "reservas/includes/importe.html" with valor=resumen.importe %}</dd></div>
         <div><dt>Abonado</dt><dd>{% include "reservas/includes/importe.html" with valor=resumen.abonado %}</dd></div>
-        {% if reserva.estado == 'confirmada' %}
-        <div><dt>Saldo</dt><dd><strong>{% include "reservas/includes/importe.html" with valor=resumen.saldo %}</strong></dd></div>
-        {% endif %}
       </dl>
       {% if resumen.saldo > 0 %}
-      <a class="btn btn-outline-verde" href="{% url 'nuevo_pago' reserva.pk %}" aria-label="Registrar pago de la reserva de {{ reserva.cliente }}">Registrar pago</a>
+      <a class="btn btn-verde" href="{% url 'nuevo_pago' reserva.pk %}" aria-label="Registrar pago de la reserva de {{ reserva.cliente }}">Registrar pago</a>
       {% endif %}
     </li>
     {% endfor %}
