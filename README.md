@@ -35,6 +35,8 @@ Abre [http://127.0.0.1:8000](http://127.0.0.1:8000). El comando `demo` crea esta
 
 En macOS o Linux, usa `python3 -m venv .venv` y `.venv/bin/python` en los comandos. Si ya tienes PostgreSQL, crea una base y ajusta las variables `PGDATABASE`, `PGUSER`, `PGPASSWORD`, `PGHOST` y `PGPORT` antes de migrar. La migración inicial requiere la extensión `btree_gist`. La conexión local predeterminada coincide con `compose.yaml` y usa el puerto `55432`.
 
+En VS Code, abre la carpeta raíz y elige **Terminal → Ejecutar tarea**. Ejecuta las tareas **Perú Gol** en este orden: preparar entorno, instalar dependencias, iniciar PostgreSQL, migrar base de datos, crear demo y ejecutar servidor. Usa una terminal con la configuración de la base local.
+
 ### Recorrido para la demo
 
 1. Entra como trabajador. Abre la agenda diaria, selecciona un horario libre y registra una reserva. El detalle muestra quién la creó y cuándo.
@@ -99,3 +101,7 @@ Ejecuta `manage.py migrate` y `manage.py createsuperuser` desde un entorno autor
 Al actualizar una demo del Sprint 1, aplica primero la migración `reservas.0003_tarifas_y_pagos` a la base de la demo. Conserva las reservas y deja su importe sin definir hasta que Administración lo confirme. Publica el código del Sprint 2 después de aplicar la migración y prueba los cobros con datos ficticios.
 
 Para publicar el Sprint 3, aplica también `reservas.0004_cierre_y_cambios_reserva` en la base de la demo. Comprueba el cierre, los cambios de reserva y el historial con datos ficticios. Si necesitas revertir, conserva el esquema migrado y revisa el tratamiento de los nuevos estados antes de volver al código del Sprint 2.
+
+## Crédito de la fotografía
+
+La imagen de los encabezados es una [fotografía de Charles Kitenge](https://unsplash.com/photos/an-aerial-view-of-a-soccer-field-in-a-stadium-Bzkr4FrzHFo), publicada bajo la [licencia de Unsplash](https://unsplash.com/license). La aplicación sirve una copia optimizada desde sus archivos estáticos.
